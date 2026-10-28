@@ -73,6 +73,16 @@ export const filmDocs: Media[] = [
   doc("doc-annual-function", "Annual Function"),
 ];
 
+// One line per documentary for the journal's notes page, in the same order as filmDocs.
+export const filmDocNotes = [
+  "Delhi through our lens — the city, the people, the work.",
+  "Opening night: the room, the lights, the first reactions.",
+  "Chennai chapter — a new city, the same heart.",
+  "A year of Ananda Global, told in numbers and faces.",
+  "Little voices, big energy — a day at Ananda Global.",
+  "Stage, lights, families — the annual function as it unfolded.",
+];
+
 export const filmPosters: Media[] = filmMedia.posters.map((m, i) =>
   image(m, { alt: `Poster design ${i + 1}`, title: `Poster ${String(i + 1).padStart(2, "0")}`, caption: "Poster design" }),
 );
@@ -87,10 +97,5 @@ export const filmPhotography = [
     key: "fashion",
     label: "Fashion",
     items: filmMedia.fashion.map((m, i) => image(m, { alt: `Fashion photography ${i + 1}`, caption: "Fashion photography" })),
-  },
-  {
-    key: "audio-post",
-    label: "Audio post production",
-    items: filmMedia.audioPost.map((m, i) => image(m, { alt: `Audio post production ${i + 1}`, caption: "Audio post production" })),
   },
 ];

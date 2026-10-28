@@ -52,7 +52,7 @@ export function SectionHeading({
 /** Editorial serif-italic accent word, e.g. <Accent>found.</Accent> */
 export function Accent({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <em className={cn("font-serif font-normal normal-case italic tracking-normal text-accent", className)}>
+    <em className={cn("font-serif font-normal normal-case italic tracking-normal text-accent [text-shadow:0_0_28px_rgb(255_255_255/0.22)]", className)}>
       {children}
     </em>
   );

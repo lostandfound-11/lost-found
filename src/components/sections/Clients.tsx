@@ -11,7 +11,7 @@ function Ticket({ client, index }: { client: (typeof clients)[number]; index: nu
   return (
     <div
       className={cn(
-        "group relative flex h-36 overflow-hidden rounded-xl bg-[#efe8da] text-[#0a0908] shadow-[0_18px_30px_-18px_rgb(0_0_0/0.9)] transition-all duration-500 ease-[cubic-bezier(0.2,0.7,0.2,1)] hover:-translate-y-1.5 hover:shadow-[0_24px_40px_-16px_rgb(244_183_64/0.45)] md:h-44",
+        "group relative flex h-36 overflow-hidden rounded-xl bg-[#ececec] text-[#0a0908] shadow-[0_18px_30px_-18px_rgb(0_0_0/0.9)] transition-all duration-500 ease-[cubic-bezier(0.2,0.7,0.2,1)] hover:-translate-y-1.5 hover:shadow-[0_24px_40px_-16px_rgb(255_255_255/0.2)] md:h-44",
         index % 2 ? "hover:rotate-[1.2deg]" : "hover:-rotate-[1.2deg]",
       )}
     >

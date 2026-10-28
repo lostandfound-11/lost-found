@@ -3,6 +3,7 @@ import { Inter, Instrument_Serif, Montserrat } from "next/font/google";
 import { siteConfig } from "@/config/site";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { Spotlight } from "@/components/effects/Spotlight";
 import { Grain } from "@/components/effects/Grain";
 import "./globals.css";
 
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0908",
+  themeColor: "#0a0a0a",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -45,10 +46,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col font-sans">
         <noscript>
-          <style>{"[data-reveal],.intro-pending{opacity:1!important;transform:none!important}"}</style>
+          <style>{"[data-reveal],.reveal-fade{opacity:1!important;transform:none!important}"}</style>
         </noscript>
         <Header />
-        <main className="flex flex-1 flex-col">{children}</main>
+        {/* Cursor spotlight behind every page */}
+        <Spotlight className="flex flex-1 flex-col">
+          <main className="flex flex-1 flex-col">{children}</main>
+        </Spotlight>
         <Footer />
         <Grain />
       </body>

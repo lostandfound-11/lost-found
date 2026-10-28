@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
-/* ── Brand tokens: dark stage, ivory light, amber spotlight, curtain red ── */
+/* ── Brand tokens: monochrome stage — neutral black, off-white text, pure-white highlight, curtain red ── */
 :root {
-  --background: #0a0908;
-  --surface: #141210;
-  --foreground: #f4efe6;
-  --muted: #9a948a;
-  --accent: #f4b740;
+  --background: #0a0a0a;
+  --surface: #151515;
+  --foreground: #e8e8e8;
+  --muted: #8c8c8c;
+  --accent: #ffffff;
   --crimson: #c1272d;
 }
 
@@ -23,15 +23,10 @@
 }
 
 @theme {
-  --animate-marquee: marquee 45s linear infinite;
   --animate-grain: grain 0.8s steps(6) infinite;
   --animate-blink: blink 1.4s steps(2, start) infinite;
-  --animate-scroll-cue: scroll-cue 2.2s cubic-bezier(0.7, 0, 0.3, 1) infinite;
+  --animate-nudge: nudge 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 
-  @keyframes marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-  }
   @keyframes grain {
     0% { transform: translate(0, 0); }
     20% { transform: translate(-4%, 3%); }
@@ -43,11 +38,9 @@
   @keyframes blink {
     to { visibility: hidden; }
   }
-  @keyframes scroll-cue {
-    0% { transform: scaleY(0); transform-origin: top; }
-    45% { transform: scaleY(1); transform-origin: top; }
-    55% { transform: scaleY(1); transform-origin: bottom; }
-    100% { transform: scaleY(0); transform-origin: bottom; }
+  @keyframes nudge {
+    0%, 100% { transform: translateY(0); opacity: 0.45; }
+    50% { transform: translateY(10px); opacity: 1; }
   }
 }
 
@@ -64,12 +57,6 @@ body {
 ::selection {
   background: var(--accent);
   color: #0a0908;
-}
-
-/* Outlined display text (marquee) */
-.text-outline {
-  color: transparent;
-  -webkit-text-stroke: 1px color-mix(in srgb, var(--foreground) 70%, transparent);
 }
 
 /* ── Hero logo: projector-style reveal on load ── */
@@ -89,15 +76,67 @@ body {
   to { opacity: 1; transform: none; }
 }
 
-/* ── Hero greeting: blur in, hold, drift out (duration set inline from GREETING_MS) ── */
-.greet-word {
+/* ── Hero quote: letters soften into view one by one (delay set inline per letter) ── */
+.quote-char {
   display: inline-block;
-  animation: greet 1.2s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: quote-char 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-@keyframes greet {
-  0% { opacity: 0; filter: blur(18px); transform: translateY(14%) scale(0.94); }
-  22%, 78% { opacity: 1; filter: blur(0); transform: none; }
-  100% { opacity: 0; filter: blur(14px); transform: translateY(-10%) scale(1.03); }
+@keyframes quote-char {
+  from { opacity: 0; filter: blur(10px); transform: translateY(0.12em); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+
+/* ── Review deck: cards float gently; the front line fills until the deck turns (duration set inline) ── */
+.deck-float {
+  animation: deck-float 6.4s ease-in-out infinite;
+}
+@keyframes deck-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.deck-timer {
+  animation: deck-timer linear both;
+}
+@keyframes deck-timer {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ── Production folders: light sweeps across the glass as the front opens ── */
+.glass-sweep {
+  animation: glass-sweep 1.3s cubic-bezier(0.65, 0, 0.25, 1) 0.15s both;
+}
+@keyframes glass-sweep {
+  from { translate: 0 0; }
+  to { translate: 300% 0; }
+}
+
+/* While open, the folder keeps swaying gently in 3D */
+.folder-sway {
+  animation: folder-sway 4s ease-in-out infinite;
+}
+@keyframes folder-sway {
+  0%, 100% { transform: rotateY(0deg) rotateX(0deg) translateY(0); }
+  50% { transform: rotateY(6deg) rotateX(-3deg) translateY(-6px); }
+}
+
+/* ── Stats: the line under each card runs across once its <Reveal> is visible ── */
+.stat-fill {
+  transform: scaleX(0);
+  transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-visible] .stat-fill {
+  transform: scaleX(1);
+}
+
+/* ── Scatter gallery: prints sway gently on the table (duration/delay set inline per print) ── */
+.scatter-drift {
+  animation: scatter-drift 8s ease-in-out infinite;
+}
+@keyframes scatter-drift {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  33% { transform: translate(4px, -7px) rotate(0.8deg); }
+  66% { transform: translate(-4px, 4px) rotate(-0.6deg); }
 }
 
 /* ── Scroll reveal (toggled by <Reveal>) ── */
@@ -113,6 +152,16 @@ body {
   opacity: 1;
   transform: none;
 }
+/* Lift-only reveal: the wrapper stays opaque and marked children fade instead */
+[data-reveal="lift"] {
+  opacity: 1;
+}
+.reveal-fade {
+  transition: opacity 1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0ms);
+}
+[data-reveal]:not([data-visible]) .reveal-fade {
+  opacity: 0;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -123,9 +172,14 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  [data-reveal] { opacity: 1; transform: none; }
-  .animate-marquee,
-  .greet-word { animation: none; }
+  [data-reveal], .reveal-fade { opacity: 1; transform: none; }
+  .animate-nudge,
+  .deck-float,
+  .deck-timer,
+  .scatter-drift,
+  .glass-sweep,
+  .folder-sway,
+  .quote-char { animation: none; }
 }
 
 /* ── Lightbox ── */
@@ -148,30 +202,45 @@ body {
 }
 
 
-/* ── TV wall: CRT power-on ── */
-.crt-on {
-  animation: crt-on 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+/* ── Folder stack: the pulled folder's print slides up out of it; the cover label fades in ── */
+.print-rise {
+  animation: print-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s both;
 }
-@keyframes crt-on {
-  0% { transform: scale(0, 0.004); filter: brightness(6); opacity: 1; }
-  40% { transform: scale(1, 0.004); filter: brightness(4); }
-  70% { transform: scale(1, 1); filter: brightness(1.8); }
-  100% { transform: none; filter: none; }
+@keyframes print-rise {
+  from { transform: translateY(28%) rotate(0deg); }
+  to { transform: translateY(0) rotate(-0.6deg); }
+}
+.cover-in {
+  animation: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s both;
 }
 
-/* ── Photo table: prints drop onto the table; lift while held ── */
-.table-drop {
-  animation: table-drop 0.8s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+/* ── Cover deck: headline drops in on the front cover; dot fills over the autoplay interval ── */
+.cover-title {
+  animation: cover-title 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s both;
 }
-@keyframes table-drop {
-  from { opacity: 0; transform: scale(1.6) translateY(-30px); filter: blur(4px); }
+@keyframes cover-title {
+  from { opacity: 0; transform: translateY(-18px); letter-spacing: 0.04em; }
+  to { opacity: 1; transform: none; }
+}
+.cover-progress {
+  animation: cover-progress linear both;
+}
+@keyframes cover-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ── Doc journal: the open spread fades in as the page turns ── */
+.spread-in {
+  animation: fade-up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both;
+}
+
+/* ── Photo globe: fresh folder opens with a lens zoom ── */
+.globe-in {
+  animation: globe-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes globe-in {
+  from { opacity: 0; transform: scale(0.94); filter: blur(8px); }
   to { opacity: 1; transform: none; filter: none; }
 }
-.table-print[data-lifted] .print-body {
-  transform: scale(1.08);
-  box-shadow: 0 30px 50px rgb(0 0 0 / 0.6);
-}
-.table-print:focus-visible .print-body {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-}
+

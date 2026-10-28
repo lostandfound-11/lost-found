@@ -1,10 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Lightbox } from "./Lightbox";
 import type { Media } from "./types";
+
+/** How long each slice stays open before the next one takes over. */
+const AUTO_MS = 4500;
 
 type StripGalleryProps = {
   items: Media[];
@@ -17,6 +20,7 @@ type StripGalleryProps = {
 /**
  * Row of vertical slices; the active one expands to reveal the full image + title.
  * Hover/focus expands on desktop; on touch, first tap expands and second tap opens the viewer.
+ * Moves on to the next slice by itself every few seconds while on screen (paused on hover).
  */
 export function StripGallery({ items, label, fit = "cover", className }: StripGalleryProps) {
   const poster = fit === "poster";
@@ -25,10 +29,33 @@ export function StripGallery({ items, label, fit = "cover", className }: StripGa
   // Which strip was open when the pointer went down — so a tap on a closed strip only expands it,
   // even though focus (which also expands) fires before the click.
   const activeOnPress = useRef<number | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [inView, setInView] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const n = items.length;
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Auto-advance; restarts after every change, so a tap or hover always gets a full turn.
+  useEffect(() => {
+    if (!inView || hovered || viewing !== null) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setTimeout(() => setActive((a) => (a + 1) % n), AUTO_MS);
+    return () => window.clearTimeout(id);
+  }, [active, inView, hovered, viewing, n]);
 
   return (
     <>
       <ul
+        ref={listRef}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
         className={cn(
           "flex h-[80svh] max-h-[760px] min-h-[520px] flex-col gap-2 md:h-[72vh] md:flex-row md:gap-3",
           className,

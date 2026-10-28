@@ -1,5 +1,4 @@
 import { Hero } from "@/components/sections/Hero";
-import { DisciplinesMarquee } from "@/components/sections/DisciplinesMarquee";
 import { Productions } from "@/components/sections/Productions";
 import { About } from "@/components/sections/About";
 import { Clients } from "@/components/sections/Clients";
@@ -9,7 +8,6 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <DisciplinesMarquee />
       <Productions />
       <About />
       <Clients />

@@ -1,14 +1,10 @@
 import { siteConfig } from "@/config/site";
 import { Container } from "@/components/ui/Container";
-import { Spotlight } from "@/components/effects/Spotlight";
-import { Timecode } from "@/components/effects/Timecode";
-import { HeroIntro, TakeCounter } from "@/components/hero/HeroIntro";
-
-const corner = "absolute size-5 border-foreground/40 md:size-8";
+import { HeroQuote } from "@/components/hero/HeroQuote";
 
 export function Hero() {
   return (
-    <Spotlight className="isolate flex min-h-svh flex-col overflow-hidden">
+    <section className="relative isolate flex min-h-svh flex-col overflow-hidden">
       {/* Stage lighting: curtain-red wash from above + vignette */}
       <div
         aria-hidden
@@ -18,45 +14,27 @@ export function Hero() {
         aria-hidden
         className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgb(0_0_0/0.7)_100%)]"
       />
-
-      {/* Camera viewfinder HUD */}
+      {/* Touch screens get no cursor spotlight, so give the quote a fixed glow instead */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-4 top-20 bottom-4 z-10 text-[10px] font-medium uppercase tracking-[0.25em] text-foreground/60 sm:inset-x-8 md:top-24 md:bottom-8 md:text-xs lg:inset-x-12"
-      >
-        <span className={`${corner} left-0 top-0 border-l border-t`} />
-        <span className={`${corner} right-0 top-0 border-r border-t`} />
-        <span className={`${corner} bottom-0 left-0 border-b border-l`} />
-        <span className={`${corner} bottom-0 right-0 border-b border-r`} />
-
-        <span className="intro-fade absolute left-7 top-1.5 flex items-center gap-2 md:left-12 md:top-3">
-          <span className="size-2 animate-blink rounded-full bg-crimson" />
-          Rec
-        </span>
-        <span className="intro-fade absolute right-7 top-1.5 hidden sm:block md:right-12 md:top-3">
-          Scene 01 / Take <TakeCounter />
-        </span>
-        <span className="intro-fade absolute bottom-1.5 left-7 hidden md:bottom-3 md:left-12 md:block">
-          {siteConfig.contact.location}
-        </span>
-        <Timecode className="intro-fade absolute bottom-1.5 right-7 md:bottom-3 md:right-12" />
-      </div>
+        className="absolute inset-0 -z-10 hidden bg-[radial-gradient(650px_circle_at_50%_42%,rgb(255_255_255/0.13),transparent_60%)] [@media(hover:none)]:block"
+      />
 
       <Container className="relative z-10 flex flex-1 flex-col items-center justify-center pb-28 pt-28 text-center md:pt-32">
         <h1 className="sr-only">{siteConfig.name}</h1>
-        <HeroIntro />
+        <HeroQuote />
       </Container>
 
       <a
         href="#work"
-        className="intro-fade absolute bottom-10 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-muted transition-colors hover:text-foreground md:bottom-14"
-        style={{ "--delay": "2.1s" } as React.CSSProperties}
+        aria-label="Scroll down"
+        className="intro-fade absolute bottom-8 left-1/2 z-10 -translate-x-1/2 p-3 text-foreground/70 transition-colors hover:text-accent md:bottom-12"
+        style={{ "--delay": "2.6s" } as React.CSSProperties}
       >
-        Scroll
-        <span className="relative block h-10 w-px overflow-hidden bg-foreground/15">
-          <span className="absolute inset-0 animate-scroll-cue bg-accent" />
-        </span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden className="size-6 animate-nudge md:size-7">
+          <path d="M12 4v15M6 13l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </a>
-    </Spotlight>
+    </section>
   );
 }

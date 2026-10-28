@@ -37,14 +37,21 @@ type ScatterGalleryProps = {
   children: React.ReactNode;
 };
 
+/** How long each photo stays in the spotlight before the next one takes over. */
+const FEATURE_MS = 2400;
+
 /**
  * Photos scattered like prints on a table around a centred title. They spill out from the
- * centre when scrolled into view, drift with the mouse, and open in the viewer on click.
- * Falls back to a two-column photo stack on small screens.
+ * centre when scrolled into view, then keep drifting gently on their own while one print at a
+ * time is lifted into the spotlight (bigger, straightened, full colour). They also shift with
+ * the mouse and open in the viewer on click. Falls back to a two-column photo stack on small screens.
  */
 export function ScatterGallery({ items, label, children }: ScatterGalleryProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [featured, setFeatured] = useState<number | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
   const placed = items.slice(0, spots.length);
 
@@ -53,16 +60,24 @@ export function ScatterGallery({ items, label, children }: ScatterGalleryProps) 
     if (!el) return;
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          io.disconnect();
-        }
+        setInView(entry.isIntersecting);
+        if (entry.isIntersecting) setVisible(true);
       },
       { threshold: 0.2 },
     );
     io.observe(el);
     return () => io.disconnect();
   }, []);
+
+  // Spotlight one print at a time, hopping across the table (stride 7 spreads consecutive picks
+  // apart). Pauses while the mouse is over the collage, off screen, or with reduced motion.
+  const count = placed.length;
+  useEffect(() => {
+    if (!inView || hovered || !count) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setFeatured((f) => ((f ?? -7) + 7) % count), FEATURE_MS);
+    return () => window.clearInterval(id);
+  }, [inView, hovered, count]);
 
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (e.pointerType !== "mouse" || !stageRef.current) return;
@@ -77,6 +92,11 @@ export function ScatterGallery({ items, label, children }: ScatterGalleryProps) 
       <div
         ref={stageRef}
         onPointerMove={onPointerMove}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+        onPointerLeave={() => {
+          setHovered(false);
+          setFeatured(null);
+        }}
         className="relative hidden aspect-[16/10] w-full [container-type:size] md:block"
       >
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
@@ -87,10 +107,11 @@ export function ScatterGallery({ items, label, children }: ScatterGalleryProps) 
           const s = spots[i];
           // Portraits read taller, so slim them down; widen landscapes to balance.
           const width = s.w * (item.height > item.width ? 0.82 : 1.15);
+          const isFeatured = featured === i;
           return (
             <div
               key={item.src}
-              className="absolute transition-transform duration-500 ease-out hover:z-30"
+              className={cn("absolute transition-transform duration-500 ease-out hover:z-30", isFeatured && "z-20")}
               style={{
                 left: `${s.x}%`,
                 top: `${s.y}%`,
@@ -108,25 +129,42 @@ export function ScatterGallery({ items, label, children }: ScatterGalleryProps) 
                   opacity: visible ? 1 : 0,
                 }}
               >
-                <button
-                  type="button"
-                  onClick={() => setViewing(i)}
-                  aria-label={`Open ${item.alt}`}
-                  className="group block w-full bg-[#f3ede1] p-[5%] pb-[14%] shadow-[0_10px_30px_rgb(0_0_0/0.5)] transition-transform duration-500 ease-[cubic-bezier(0.2,0.7,0.2,1)] hover:scale-[1.6] hover:!rotate-0 focus-visible:scale-[1.6] focus-visible:!rotate-0"
-                  style={{ rotate: `${s.r}deg` }}
+                {/* Idle drift: each print sways at its own pace */}
+                <div
+                  className="scatter-drift"
+                  style={{ animationDuration: `${7 + (i % 4) * 1.3}s`, animationDelay: `${i * -0.9}s` }}
                 >
-                  <span className="relative block w-full overflow-hidden" style={{ aspectRatio: `${item.width} / ${item.height}` }}>
-                    <Image
-                      src={item.src}
-                      alt={item.alt}
-                      fill
-                      sizes="20vw"
-                      placeholder="blur"
-                      blurDataURL={item.blur}
-                      className="object-cover grayscale-[0.35] transition duration-500 group-hover:grayscale-0"
-                    />
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewing(i)}
+                    aria-label={`Open ${item.alt}`}
+                    className={cn(
+                      "group block w-full bg-[#f2f2f2] p-[5%] pb-[14%] transition-[transform,scale,rotate,box-shadow] duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)] hover:scale-[1.6] hover:!rotate-0 focus-visible:scale-[1.6] focus-visible:!rotate-0",
+                      isFeatured
+                        ? "!rotate-0 scale-[1.35] shadow-[0_20px_50px_rgb(0_0_0/0.65),0_0_40px_rgb(255_255_255/0.18)]"
+                        : "shadow-[0_10px_30px_rgb(0_0_0/0.5)]",
+                    )}
+                    style={{ rotate: `${s.r}deg` }}
+                  >
+                    <span
+                      className="relative block w-full overflow-hidden"
+                      style={{ aspectRatio: `${item.width} / ${item.height}` }}
+                    >
+                      <Image
+                        src={item.src}
+                        alt={item.alt}
+                        fill
+                        sizes="20vw"
+                        placeholder="blur"
+                        blurDataURL={item.blur}
+                        className={cn(
+                          "object-cover transition duration-700 group-hover:grayscale-0",
+                          isFeatured ? "grayscale-0" : "grayscale-[0.35]",
+                        )}
+                      />
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           );
@@ -144,12 +182,23 @@ export function ScatterGallery({ items, label, children }: ScatterGalleryProps) 
                 onClick={() => setViewing(i)}
                 aria-label={`Open ${item.alt}`}
                 className={cn(
-                  "block w-full bg-[#f3ede1] p-1.5 pb-5 shadow-[0_8px_20px_rgb(0_0_0/0.45)] active:scale-95",
+                  "block w-full bg-[#f2f2f2] p-1.5 pb-5 shadow-[0_8px_20px_rgb(0_0_0/0.45)] active:scale-95",
                   i % 3 === 0 ? "-rotate-2" : i % 3 === 1 ? "rotate-1" : "rotate-2",
                 )}
               >
-                <span className="relative block w-full overflow-hidden" style={{ aspectRatio: `${item.width} / ${item.height}` }}>
-                  <Image src={item.src} alt={item.alt} fill sizes="50vw" placeholder="blur" blurDataURL={item.blur} className="object-cover" />
+                <span
+                  className="relative block w-full overflow-hidden"
+                  style={{ aspectRatio: `${item.width} / ${item.height}` }}
+                >
+                  <Image
+                    src={item.src}
+                    alt={item.alt}
+                    fill
+                    sizes="50vw"
+                    placeholder="blur"
+                    blurDataURL={item.blur}
+                    className="object-cover"
+                  />
                 </span>
               </button>
             </li>

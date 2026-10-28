@@ -23,7 +23,7 @@ export function ScreeningRoom({ items }: { items: Media[] }) {
       <div className="relative">
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-y-8 inset-x-0 -z-10 rounded-[48px] md:-inset-8 bg-[radial-gradient(ellipse_at_center,rgb(244_183_64/0.16),transparent_70%)] blur-2xl"
+          className="pointer-events-none absolute -inset-y-8 inset-x-0 -z-10 rounded-[48px] md:-inset-8 bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.16),transparent_70%)] blur-2xl"
         />
         <div className="relative aspect-video overflow-hidden rounded-2xl border border-foreground/15 bg-black shadow-[0_40px_80px_-30px_rgb(0_0_0/0.9)]">
           {playing && film.youtube ? (

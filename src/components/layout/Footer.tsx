@@ -28,7 +28,7 @@ export function Footer() {
       <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent opacity-80" />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-64 bg-[radial-gradient(ellipse_50%_100%_at_50%_0%,rgb(244_183_64/0.1),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-64 bg-[radial-gradient(ellipse_50%_100%_at_50%_0%,rgb(255_255_255/0.1),transparent_70%)]"
       />
 
       <Container className="grid gap-12 md:grid-cols-12 md:gap-8">

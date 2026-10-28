@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/sections/PageHero";
 import { StatsSlate } from "@/components/sections/StatsSlate";
-import { Accent, Section, SectionHeading, SectionLabel } from "@/components/ui/Section";
+import { Accent, Section, SectionHeading } from "@/components/ui/Section";
 import { Reveal } from "@/components/effects/Reveal";
-import { VideoGallery } from "@/components/gallery/VideoGallery";
+import { LiftDeck } from "@/components/gallery/LiftDeck";
 import { ScreeningRoom } from "@/components/gallery/ScreeningRoom";
 import { CaseShelf } from "@/components/gallery/CaseShelf";
-import { PhotoTable } from "@/components/gallery/PhotoTable";
-import { TvWall } from "@/components/gallery/TvWall";
-import { filmAds, filmDocs, filmPhotography, filmPosters, filmShorts, filmStats } from "@/config/film";
+import { PhotoGlobe } from "@/components/gallery/PhotoGlobe";
+import { DocJournal } from "@/components/gallery/DocJournal";
+import { filmAds, filmDocNotes, filmDocs, filmPhotography, filmPosters, filmShorts, filmStats } from "@/config/film";
 
 export const metadata: Metadata = {
   title: "Film Productions",
@@ -59,7 +59,7 @@ export default function FilmPage() {
           />
         </Reveal>
         <Reveal delay={100}>
-          <VideoGallery items={filmAds} label="Ad films" variant="reel" columns={3} />
+          <LiftDeck items={filmAds} label="Ad films" />
         </Reveal>
       </Section>
 
@@ -97,7 +97,7 @@ export default function FilmPage() {
         </Reveal>
       </Section>
 
-      <Section>
+      <Section className="overflow-hidden">
         <Reveal>
           <SectionHeading
             index="05"
@@ -109,23 +109,25 @@ export default function FilmPage() {
             }
           />
         </Reveal>
-        <Reveal delay={100} className="pt-10">
-          <TvWall items={filmDocs} label="Documentation" />
+        <Reveal delay={100}>
+          <DocJournal items={filmDocs} label="Documentation" notes={filmDocNotes} />
         </Reveal>
       </Section>
 
       <Section>
         <Reveal>
-          <SectionLabel index="06" label="Photography" />
+          <SectionHeading
+            index="06"
+            eyebrow="Photography"
+            title={
+              <>
+                Stills that <Accent>speak</Accent>
+              </>
+            }
+          />
         </Reveal>
-        <Reveal delay={100} className="mt-8">
-          <PhotoTable groups={filmPhotography}>
-            <h2 className="font-display text-[clamp(2.25rem,7vw,6.5rem)] font-extrabold uppercase leading-[0.88] tracking-tight text-foreground/90">
-              Stills that
-              <br />
-              <Accent>speak</Accent>
-            </h2>
-          </PhotoTable>
+        <Reveal delay={100}>
+          <PhotoGlobe groups={filmPhotography} />
         </Reveal>
       </Section>
     </>

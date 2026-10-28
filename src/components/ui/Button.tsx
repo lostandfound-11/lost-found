@@ -5,7 +5,7 @@ import { Arrow } from "./Arrow";
 type Variant = "primary" | "outline";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-background hover:bg-foreground",
+  primary: "border border-accent bg-accent text-background hover:bg-transparent hover:text-accent",
   outline: "border border-foreground/25 text-foreground hover:border-accent hover:text-accent",
 };
 

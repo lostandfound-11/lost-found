@@ -3,41 +3,38 @@ import { cn } from "@/lib/utils";
 
 type Stat = { value: string; label: string };
 
-const stripes =
-  "repeating-linear-gradient(-55deg, var(--foreground) 0 22px, var(--background) 22px 44px)";
+const slate = ["Roll", "Scene", "Take", "Reach"];
 
-/** Numbers presented on a film clapperboard (slate). */
+/**
+ * Key numbers as a row of quiet glass cards: slate marking, a counting number and a label, with a
+ * thin line along the bottom that runs across when the row scrolls into view (`.stat-fill`).
+ */
 export function StatsSlate({ stats, className }: { stats: readonly Stat[]; className?: string }) {
   return (
-    <div className={cn("overflow-hidden rounded-2xl border border-foreground/15 bg-surface", className)}>
-      {/* Clapper sticks */}
-      <div aria-hidden className="h-7 md:h-9" style={{ background: stripes }} />
-      <div aria-hidden className="h-2 bg-background" />
-      <div aria-hidden className="h-5 opacity-70 md:h-6" style={{ background: stripes, backgroundPosition: "22px 0" }} />
-
-      {/* Slate fields */}
-      <dl className="grid grid-cols-2 lg:grid-cols-4">
-        {stats.map((s, i) => (
-          <div
-            key={s.label}
-            className={cn(
-              "border-foreground/10 px-5 py-8 md:px-8 md:py-10",
-              i % 2 === 1 && "border-l",
-              i >= 2 && "border-t lg:border-t-0",
-              i === 2 && "lg:border-l",
-            )}
-          >
-            <dt className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] text-muted md:text-[11px]">
-              <span className="text-accent">{["Roll", "Scene", "Take", "Reach"][i] ?? "Shot"}</span>
-              <span aria-hidden className="h-px flex-1 bg-foreground/15" />
-            </dt>
-            <dd className="mt-4 font-display text-[clamp(2.5rem,6vw,4.75rem)] font-extrabold leading-none tracking-tight">
-              <CountUp value={s.value} />
-            </dd>
-            <p className="mt-3 text-xs uppercase tracking-[0.2em] text-foreground/70 md:text-sm">{s.label}</p>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <dl className={cn("grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4", className)}>
+      {stats.map((s, i) => (
+        <div
+          key={s.label}
+          className="group relative overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/[0.03] px-5 pb-6 pt-5 transition-colors duration-500 hover:border-foreground/25 hover:bg-foreground/[0.06] md:px-7 md:pb-7 md:pt-6"
+        >
+          {/* Soft light that gathers under the pointer's card */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full bg-foreground/10 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
+          />
+          <dt className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.25em] text-muted">
+            <span>{slate[i] ?? "Shot"}</span>
+            <span className="tabular-nums text-foreground/40">{String(i + 1).padStart(2, "0")}</span>
+          </dt>
+          <dd className="mt-5 font-display text-[clamp(2rem,3.4vw,3rem)] font-bold leading-none tracking-tight">
+            <CountUp value={s.value} />
+          </dd>
+          <p className="mt-2 text-xs uppercase tracking-[0.18em] text-foreground/60">{s.label}</p>
+          <span aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-foreground/10">
+            <span className="stat-fill block h-full origin-left bg-accent/70" style={{ transitionDelay: `${300 + i * 150}ms` }} />
+          </span>
+        </div>
+      ))}
+    </dl>
   );
 }

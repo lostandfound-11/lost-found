@@ -39,6 +39,9 @@ export const theatreWorkshops: Media[] = theatreMedia.workshops.map((m, i) =>
   toMedia(m, { alt: `LJ Workshop still ${i + 1}`, title: "LJ Workshop" }),
 );
 
+// Tab labels for the workshop folders, in the same order as the stills.
+export const theatreWorkshopTabs = ["day one.", "warm-ups", "scene work", "this. works"];
+
 const toVideo = (key: keyof typeof theatreVideos, extra: Partial<Media> & { alt: string; title: string }): Media => {
   const v = theatreVideos[key];
   return { src: v.src, video: v.video, width: v.width, height: v.height, blur: v.blur, duration: v.duration, ...extra };
@@ -64,6 +67,8 @@ export const theatreVoices: Media[] = [
   toVideo("review-ankit-gor", { title: "Ankit Gor", alt: "Video review by Ankit Gor" }),
   toVideo("review-pratik-rathod", { title: "Pratik Rathod", alt: "Video review by Pratik Rathod" }),
   toVideo("review-audience", { title: "Review reel", alt: "Review reel — moments from the show" }),
+  // Repeated so the review deck has an odd count: two cards on each side of the front one.
+  toVideo("review-pratik-rathod", { title: "Pratik Rathod", alt: "Video review by Pratik Rathod" }),
 ];
 
 export const theatreGlimpses: Media[] = [

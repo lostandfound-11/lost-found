@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef } from "react";
-import { cn } from "@/lib/utils";
+import { createPortal } from "react-dom";
 import type { Media } from "./types";
 
 type LightboxProps = {
@@ -14,11 +14,29 @@ type LightboxProps = {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Full-screen image viewer: arrows, keyboard (←/→/Esc), swipe, and a thumbnail strip. */
+// Largest box of the media's own shape that fits the stage (room left for the top bar).
+const fit = (m: Media): React.CSSProperties => ({
+  aspectRatio: `${m.width} / ${m.height}`,
+  width: `min(var(--maxw), calc((100svh - 8rem) * ${m.width / m.height}))`,
+});
+
+// Neighbour cards beside the main one, by distance from it (sign = side).
+const neighbour = (d: number) => {
+  const a = Math.abs(d);
+  const s = Math.sign(d);
+  return a === 1
+    ? { transform: `translate(-50%,-50%) translateX(${s * 34}vw) rotateY(${-s * 28}deg) scale(0.8)`, opacity: 0.55, zIndex: 2 }
+    : { transform: `translate(-50%,-50%) translateX(${s * 43}vw) rotateY(${-s * 38}deg) scale(0.62)`, opacity: 0.3, zIndex: 1 };
+};
+
+/**
+ * Full-screen viewer, cover-flow style: the current photo or video large in a glass card, its
+ * neighbours fanned in 3D on either side and a soft blurred backdrop of the current picture.
+ * Keyboard (←/→/Esc), swipe and clicks on the side cards move through the set.
+ */
 export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) {
   const open = index !== null;
   const closeRef = useRef<HTMLButtonElement>(null);
-  const thumbsRef = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
 
   const go = useCallback(
@@ -49,23 +67,25 @@ export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) 
     };
   }, [open, close, go]);
 
-  // Keep the active thumbnail in view.
-  useEffect(() => {
-    if (index === null) return;
-    thumbsRef.current
-      ?.querySelector<HTMLElement>(`[data-thumb="${index}"]`)
-      ?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-  }, [index]);
-
   if (!open) return null;
   const item = items[index];
+  const n = items.length;
+  // How many neighbours fit on each side without the same item showing twice.
+  const reach = Math.min(2, Math.floor((n - 1) / 2));
+  const side = (i: number) => {
+    let d = i - index;
+    if (d > n / 2) d -= n;
+    if (d < -n / 2) d += n;
+    return d;
+  };
 
-  return (
+  // Portal to <body> so no section's stacking context (z-index, transforms) can sit above it.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`${label} — ${items[index].video || items[index].youtube ? "video" : "image"} ${index + 1} of ${items.length}`}
-      className="lightbox-in fixed inset-0 z-[90] flex flex-col bg-background/[0.97] backdrop-blur-sm"
+      aria-label={`${label} — ${item.video || item.youtube ? "video" : "image"} ${index + 1} of ${n}`}
+      className="lightbox-in fixed inset-0 z-[90] flex flex-col overflow-hidden bg-background"
       onTouchStart={(e) => {
         // Don't hijack swipes on a video (its controls need them).
         touchX.current = ["VIDEO", "IFRAME"].includes((e.target as HTMLElement).tagName) ? null : e.touches[0].clientX;
@@ -77,31 +97,61 @@ export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) 
         touchX.current = null;
       }}
     >
+      {/* Backdrop: the current picture, blurred and dimmed */}
+      <div aria-hidden key={`bg-${index}`} className="lightbox-in pointer-events-none absolute inset-0 -z-10">
+        <Image src={item.src} alt="" fill sizes="40vw" className="scale-125 object-cover opacity-40 blur-3xl saturate-[0.6]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(10_10_10/0.35),rgb(10_10_10/0.92)_75%)]" />
+      </div>
+
       {/* Top bar */}
-      <div className="flex items-center justify-between px-5 py-4 text-xs uppercase tracking-[0.25em] text-muted sm:px-8">
+      <div className="relative z-10 flex items-center justify-between px-5 py-4 text-xs uppercase tracking-[0.25em] text-muted sm:px-8">
         <span>
-          <span className="text-accent">{pad(index + 1)}</span> / {pad(items.length)}
+          <span className="text-accent">{pad(index + 1)}</span> / {pad(n)}
           <span className="ml-4 hidden text-foreground/70 sm:inline">{label}</span>
         </span>
         <button
           ref={closeRef}
           type="button"
           onClick={close}
-          className="group flex items-center gap-3 p-2 text-foreground/80 transition-colors hover:text-accent"
+          className="group flex items-center gap-3 rounded-full border border-foreground/15 bg-foreground/5 px-4 py-2 text-foreground/80 backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
         >
           Close
-          <span aria-hidden className="relative block size-4">
-            <span className="absolute left-0 top-1/2 h-px w-4 rotate-45 bg-current" />
-            <span className="absolute left-0 top-1/2 h-px w-4 -rotate-45 bg-current" />
+          <span aria-hidden className="relative block size-3.5">
+            <span className="absolute left-0 top-1/2 h-px w-3.5 rotate-45 bg-current" />
+            <span className="absolute left-0 top-1/2 h-px w-3.5 -rotate-45 bg-current" />
           </span>
         </button>
       </div>
 
       {/* Stage — click the backdrop to close */}
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-20" onClick={close}>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-8 [perspective:1600px]" onClick={close}>
+        {/* Neighbours, fanned in 3D (desktop) */}
+        {items.map((m, i) => {
+          const d = side(i);
+          if (d === 0 || Math.abs(d) > reach) return null;
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Show ${m.title ?? m.alt}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onIndexChange(i);
+              }}
+              className="absolute left-1/2 top-1/2 hidden aspect-[3/4] h-[62%] overflow-hidden rounded-[20px] bg-surface p-1.5 ring-1 ring-foreground/15 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)] hover:!opacity-90 sm:block"
+              style={neighbour(d)}
+            >
+              <span className="relative block size-full overflow-hidden rounded-[15px]">
+                <Image src={m.src} alt="" fill sizes="25vw" className="object-cover" />
+              </span>
+            </button>
+          );
+        })}
+
+        {/* Main card */}
         <div
-          key={item.src}
-          className="lightbox-img relative flex h-full w-full items-center justify-center"
+          key={index}
+          className="lightbox-img relative z-10 rounded-[24px] border border-foreground/15 bg-foreground/[0.06] p-2 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.95)] backdrop-blur-xl md:p-2.5"
           onClick={(e) => e.stopPropagation()}
         >
           {item.youtube ? (
@@ -110,7 +160,7 @@ export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) 
               title={item.title ?? item.alt}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
-              className="aspect-video max-h-full w-full max-w-[min(100%,calc((100svh-15rem)*16/9))] rounded-lg bg-black"
+              className="block aspect-video w-[min(92vw,58vw,calc((100svh-8rem)*16/9))] max-w-[92vw] rounded-[16px] bg-black max-sm:w-[92vw]"
             />
           ) : item.video ? (
             <video
@@ -120,64 +170,23 @@ export function Lightbox({ items, index, onIndexChange, label }: LightboxProps) 
               autoPlay
               playsInline
               aria-label={item.alt}
-              // Sized to the video's own shape so the native controls sit under the picture, not across the screen.
-              style={{ aspectRatio: `${item.width} / ${item.height}` }}
-              className="h-full max-h-full w-auto max-w-full rounded-lg bg-black object-contain"
+              // Sized to the video's own shape so the native controls sit under the picture.
+              style={fit(item)}
+              className="block rounded-[16px] bg-black object-contain [--maxw:92vw] sm:[--maxw:58vw]"
             />
           ) : (
-            <Image
-              src={item.src}
-              alt={item.alt}
-              fill
-              sizes="100vw"
-              placeholder="blur"
-              blurDataURL={item.blur}
-              className="object-contain"
-            />
+            <span
+              className="relative block overflow-hidden rounded-[16px] bg-black [--maxw:92vw] sm:[--maxw:58vw]"
+              style={fit(item)}
+            >
+              <Image src={item.src} alt={item.alt} fill sizes="60vw" placeholder="blur" blurDataURL={item.blur} className="object-contain" />
+            </span>
           )}
         </div>
-
-        {items.length > 1 && (
-          <>
-            <NavButton side="left" onClick={() => go(-1)} />
-            <NavButton side="right" onClick={() => go(1)} />
-          </>
-        )}
       </div>
 
-      {/* Caption */}
-      <div className="min-h-14 px-5 pt-4 text-center sm:px-8">
-        {item.title && <p className="font-display text-lg font-bold uppercase tracking-tight md:text-xl">{item.title}</p>}
-        {item.caption && <p className="mt-1 text-sm text-muted">{item.caption}</p>}
-      </div>
-
-      {/* Thumbnails */}
-      {items.length > 1 && (
-        <div ref={thumbsRef} className="flex gap-2 overflow-x-auto px-5 pb-5 pt-3 [scrollbar-width:none] sm:justify-center sm:px-8">
-          {items.map((m, i) => (
-            <button
-              key={m.src}
-              type="button"
-              data-thumb={i}
-              aria-label={`Show ${m.video || m.youtube ? "video" : "image"} ${i + 1}`}
-              aria-current={i === index}
-              onClick={() => onIndexChange(i)}
-              className={cn(
-                "relative h-12 w-16 shrink-0 overflow-hidden rounded-md transition-all duration-300 md:h-14 md:w-20",
-                i === index ? "opacity-100 ring-2 ring-accent" : "opacity-40 hover:opacity-80",
-              )}
-            >
-              <Image src={m.src} alt="" fill sizes="80px" className="object-cover" />
-              {(m.video || m.youtube) && (
-                <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-black/30">
-                  <PlayIcon className="size-4" />
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -191,24 +200,3 @@ export function PlayIcon({ className }: { className?: string }) {
 
 export const formatDuration = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
-
-function NavButton({ side, onClick }: { side: "left" | "right"; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={side === "left" ? "Previous image" : "Next image"}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
-      className={cn(
-        "absolute top-1/2 hidden size-12 -translate-y-1/2 items-center justify-center rounded-full border border-foreground/20 bg-background/60 backdrop-blur transition-colors hover:border-accent hover:text-accent sm:flex md:size-14",
-        side === "left" ? "left-4 md:left-6" : "right-4 md:right-6",
-      )}
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden className="size-5">
-        <path d={side === "left" ? "M15 5 8 12l7 7" : "m9 5 7 7-7 7"} strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
-  );
-}

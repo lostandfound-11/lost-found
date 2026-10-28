@@ -10,7 +10,7 @@ export function Contact() {
     <Section id="contact" className="relative overflow-hidden">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-[radial-gradient(ellipse_60%_80%_at_50%_100%,rgb(244_183_64/0.12),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-[radial-gradient(ellipse_60%_80%_at_50%_100%,rgb(255_255_255/0.12),transparent_70%)]"
       />
 
       <Reveal>

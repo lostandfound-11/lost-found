@@ -13,15 +13,15 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#0a0908",
-          color: "#f4efe6",
+          background: "#0a0a0a",
+          color: "#e8e8e8",
           fontSize: 26,
           fontWeight: 800,
           letterSpacing: -1,
           borderRadius: 12,
         }}
       >
-        L<span style={{ color: "#f4b740" }}>&amp;</span>F
+        L<span style={{ color: "#ffffff" }}>&amp;</span>F
       </div>
     ),
     size,
